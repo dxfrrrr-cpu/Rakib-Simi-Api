@@ -8,7 +8,9 @@ const axios = require("axios");
 // After publishing on Replit, replace the domain below with your .replit.app domain
 // Example: https://your-project.replit.app/api
 // For now using the dev domain — change to production domain after publishing
-const SIMI_API = process.env.SIMI_API_URL || "https://7b44ba18-dc76-4943-b241-4b903b196b91-00-2bkd4n330lr73.sisko.replit.dev/api";
+const SIMI_API =
+  process.env.SIMI_API_URL ||
+  "https://bangla-simi-bot--dxfrrrr.replit.app/api";
 
 const triggerWords = [
   "baby", "bby", "babu", "bbu", "jan", "janu", "bot",

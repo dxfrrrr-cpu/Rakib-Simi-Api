@@ -430,45 +430,127 @@ const fallbackReplies = [
   "Okay okay, shunchi 👂💕",
 ];
 
-// ─── Smart keyword matching ───────────────────────────────────────────────────
+// ─── Matching, styling, and reply helpers ─────────────────────────────────────
+// NFKC turns stylised Unicode letters back into normal letters for matching.
+// Emoji and punctuation are ignored, so "কেমন আছো 😊" matches "কেমন আছো".
+const emojiPattern = /[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\u20E3]/gu;
+
+function normalize(text: string): string {
+  return text
+    .normalize("NFKC")
+    .toLocaleLowerCase()
+    .replace(emojiPattern, "")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function levenshtein(a: string, b: string): number {
+  const previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    let diagonal = previous[0];
+    previous[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const above = previous[j];
+      previous[j] =
+        a[i - 1] === b[j - 1]
+          ? diagonal
+          : 1 + Math.min(diagonal, previous[j - 1], above);
+      diagonal = above;
+    }
+  }
+  return previous[b.length];
+}
+
+function similarity(left: string, right: string): number {
+  if (!left || !right) return 0;
+  if (left === right) return 1;
+  if (left.includes(right) || right.includes(left)) {
+    return Math.min(left.length, right.length) / Math.max(left.length, right.length);
+  }
+
+  const distanceScore =
+    1 - levenshtein(left, right) / Math.max(left.length, right.length);
+  const leftWords = new Set(left.split(" "));
+  const rightWords = new Set(right.split(" "));
+  const sharedWords = [...leftWords].filter((word) => rightWords.has(word)).length;
+  const wordScore = sharedWords / Math.max(leftWords.size, rightWords.size);
+  return Math.max(distanceScore, wordScore);
+}
+
+function randomItem<T>(items: T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+const replyEmojis = [
+  "😊", "🥺", "💕", "🌸", "🙈", "😄", "😅", "🤗", "✨", "😌",
+  "💙", "🌙", "☕", "👀", "😏", "🥰",
+];
+
+const boldLatin: Record<string, string> = {
+  A: "𝗔", B: "𝗕", C: "𝗖", D: "𝗗", E: "𝗘", F: "𝗙", G: "𝗚",
+  H: "𝗛", I: "𝗜", J: "𝗝", K: "𝗞", L: "𝗟", M: "𝗠", N: "𝗡",
+  O: "𝗢", P: "𝗣", Q: "𝗤", R: "𝗥", S: "𝗦", T: "𝗧", U: "𝗨",
+  V: "𝗩", W: "𝗪", X: "𝗫", Y: "𝗬", Z: "𝗭",
+  a: "𝗮", b: "𝗯", c: "𝗰", d: "𝗱", e: "𝗲", f: "𝗳", g: "𝗴",
+  h: "𝗵", i: "𝗶", j: "𝗷", k: "𝗸", l: "𝗹", m: "𝗺", n: "𝗻",
+  o: "𝗼", p: "𝗽", q: "𝗾", r: "𝗿", s: "𝘀", t: "𝘁", u: "𝘂",
+  v: "𝘃", w: "𝘄", x: "𝘅", y: "𝘆", z: "𝘇",
+};
+
+function decorateReply(text: string): string {
+  const withoutEmoji = text.replace(emojiPattern, "").replace(/\s+/g, " ").trim();
+  const styled = [...withoutEmoji]
+    .map((character) => boldLatin[character] ?? character)
+    .join("");
+  const firstEmoji = randomItem(replyEmojis);
+  const secondEmoji = randomItem(replyEmojis.filter((emoji) => emoji !== firstEmoji));
+  const emojiSuffix = Math.random() < 0.85 ? firstEmoji : `${firstEmoji} ${secondEmoji}`;
+  return `${styled} ${emojiSuffix}`.trim();
+}
+
+function findClosestReply(
+  text: string,
+  entries: Array<[string, string[]]>,
+): string | null {
+  const normalized = normalize(text);
+  if (!normalized) return null;
+
+  let best: { score: number; replies: string[] } | null = null;
+  for (const [key, replies] of entries) {
+    const candidate = normalize(key);
+    if (!candidate) continue;
+    const score = similarity(normalized, candidate);
+    if (!best || score > best.score) best = { score, replies };
+  }
+
+  // 0.68 allows small typos and Banglish spelling differences without making
+  // unrelated GC messages trigger a taught answer.
+  if (!best || best.score < 0.68 || best.replies.length === 0) return null;
+  return randomItem(best.replies);
+}
+
 function findBuiltinReply(text: string): string | null {
-  const normalized = text.trim().toLowerCase();
-
-  // Exact match first
-  for (const [key, replies] of Object.entries(builtinQA)) {
-    if (normalized === key.toLowerCase()) {
-      return replies[Math.floor(Math.random() * replies.length)];
-    }
-  }
-
-  // Partial / contains match
-  for (const [key, replies] of Object.entries(builtinQA)) {
-    if (normalized.includes(key.toLowerCase())) {
-      return replies[Math.floor(Math.random() * replies.length)];
-    }
-  }
-
-  return null;
+  return findClosestReply(text, Object.entries(builtinQA));
 }
 
 function getRandomFallback(): string {
-  return fallbackReplies[Math.floor(Math.random() * fallbackReplies.length)];
-}
-
-function normalize(text: string): string {
-  return text.trim().toLowerCase();
+  return randomItem(fallbackReplies);
 }
 
 // ─── DB helpers ───────────────────────────────────────────────────────────────
 async function findDBResponse(trigger: string): Promise<string | null> {
-  const key = normalize(trigger);
-  const [row] = await db
-    .select()
-    .from(simiResponsesTable)
-    .where(eq(simiResponsesTable.trigger, key));
+  const normalizedTrigger = normalize(trigger);
+  if (!normalizedTrigger) return null;
 
-  if (!row || !row.responses || row.responses.length === 0) return null;
-  return row.responses[Math.floor(Math.random() * row.responses.length)];
+  const rows = await db.select().from(simiResponsesTable);
+  const entries: Array<[string, string[]]> = rows.map(
+    (row): [string, string[]] => [row.trigger, row.responses],
+  );
+  return findClosestReply(
+    normalizedTrigger,
+    entries,
+  );
 }
 
 async function upsertTeacherStat(userID: string, userName: string): Promise<void> {
@@ -496,19 +578,19 @@ router.post("/simi/chat", async (req, res): Promise<void> => {
   // Priority 1: DB taught responses (exact match wins)
   const dbFound = await findDBResponse(text);
   if (dbFound) {
-    res.json({ message: dbFound });
+    res.json({ message: decorateReply(dbFound) });
     return;
   }
 
   // Priority 2: Built-in keyword Q&A map
   const builtinFound = findBuiltinReply(text);
   if (builtinFound) {
-    res.json({ message: builtinFound });
+    res.json({ message: decorateReply(builtinFound) });
     return;
   }
 
   // Priority 3: Random fallback
-  res.json({ message: getRandomFallback() });
+  res.json({ message: decorateReply(getRandomFallback()) });
 });
 
 router.post("/simi/teach", async (req, res): Promise<void> => {
@@ -525,6 +607,10 @@ router.post("/simi/teach", async (req, res): Promise<void> => {
   }
 
   const key = normalize(trigger);
+  if (!key) {
+    res.status(400).json({ error: "❌ Valid question দাও (শুধু emoji দিলে হবে না)" });
+    return;
+  }
   const resArr = responses
     .split(",")
     .map((r) => r.trim())
@@ -671,7 +757,7 @@ router.get("/simi/list", async (req, res): Promise<void> => {
     return;
   }
 
-  const lines = row.responses.map((r, i) => `${i + 1}. ${r}`);
+  const lines = row.responses.map((r: string, i: number) => `${i + 1}. ${r}`);
   res.json({ message: `💬 "${trigger}" এর replies:\n\n${lines.join("\n")}` });
 });
 

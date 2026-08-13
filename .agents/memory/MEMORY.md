@@ -1,0 +1,1 @@
+- [Bangla text matching](bangla-text-matching.md) — normalize Bangla with combining marks preserved; strip emoji only for comparison, not from stored taught replies.
