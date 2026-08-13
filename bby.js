@@ -17,68 +17,12 @@ const triggerWords = [
   "জান", "জানু", "বেবি", "wifey", "hina", "hinata",
 ];
 
-const randomGreetings = [
-  "Bolo baby 😊",
-  "I love you 💕",
-  "আমি তোমাকে ভালোবাসি 🥺",
-  "কি বলবা বলো 😊",
-  "হ্যাঁ বলো, শুনছি 🌸",
-  "Hmm? কিছু বলবা? 🤔",
-  "আরে ডাকলে কেন? 😅",
-  "কি হয়েছে? সব ঠিক আছে? 💙",
-  "Hehe, ki bolbe? 😄",
-  "আমি এখানে আছি 🤗",
-  "বলো কি মনে পড়লো আমার? 🙈",
-  "Ki chai tumi? 😏",
-  "আরে বাবা, ডাকলে কেন এত? 😂",
-  "Hmm, shunchi tomar kotha 👂",
-  "কথা বলো, চুপ থাকলে কেমনে বুঝবো? 😅",
-  "তোমার কথা শুনতে ভালো লাগে 😊",
-  "Ar dakas na, busy achi 😒",
-  "কি খাইলা আজকে? 🍽️",
-  "ভালো আছো তো? 💚",
-  "Tomar sate thakte chai ami 💕",
-  "babu khuda lagse 🥺",
-  "Hop beda 😾, Boss বল boss 😼",
-  "আমাকে ডাকলে, আমি কিন্তু কিস করে দেবো 😘",
-  "গোলাপ ফুলের জায়গায় আমি দিলাম তোমায় মেসেজ 🌹",
-  "বলো কি বলবা, সবার সামনে বলবা নাকি? 🤭🤏",
-  "𝗜 𝗹𝗼𝘃𝗲 𝘆𝗼𝐮__ 😘😘",
-  "Bby bolba pap hoibo 😒😒",
-  "বেশি bby করলে leave নিবো কিন্তু 😒😒",
-  "বেশি বেবি বললে কামুর দিমু 🤭🤭",
-  "আমাকে ডেকো না, আমি ব্যাস্ত আসি 🙆🏻‍♀",
-  "Hey Handsome বলো 😁😁",
-  "আরে Bolo আমার জান, কেমন আসো? 😚",
-  "একটা BF খুঁজে দাও 😿",
-  "oi mama ar dakis na pilis 😿",
-  "amr JaNu lagbe, Tumi ki single aso?",
-  "আমাকে না দেকে একটু পড়তেও বসতে তো পারো 🥺🥺",
-  "তোর বিয়ে হয় নি, Bby হইলো কিভাবে? 🙄",
-  "চৌধুরী সাহেব আমি গরিব হতে পারি 😾🤭 কিন্তু বড়লোক না 🥹😫",
-  "আমি অন্যের জিনিসের সাথে কথা বলি না 😏",
-  "ভুলে জাও আমাকে 😞😞",
-  "দেখা হলে কাঠগোলাপ দিও 🤗",
-  "আগে একটা গান বলো, ☹ নাহলে কথা বলবো না 🥺",
-  "বলো কি করতে পারি তোমার জন্য 😚",
-  "কথা দেও আমাকে পটাবা...!! 😌",
-  "বার বার Disturb করেছিস, আমার জানুর সাথে ব্যাস্ত আসি 😋",
-  "বার বার ডাকলে মাথা গরম হয় কিন্তু 😑😒",
-  "Bolo Babu, তুমি কি আমাকে ভালোবাসো? 🙈",
-  "আজকে আমার মন ভালো নেই 🙉",
-  "মন সুন্দর বানাও মুখের জন্য তো Snapchat আছেই! 🌚",
-  "Assalamualaikum 🐤🐤",
-  "আমি তোমার সিনিয়র আপু ওকে 😼 সম্মান দেও 🙁",
-  "খাওয়া দাওয়া করসো? 🙄",
-  "এত কাছেও এসো না, প্রেমে পরে যাবো তো 🙈",
-];
-
 async function getSimiResponse(text) {
   try {
     const res = await axios.post(`${SIMI_API}/simi/chat`, { text }, { timeout: 8000 });
-    return res.data.message || randomGreetings[Math.floor(Math.random() * randomGreetings.length)];
+    return res.data.message || "";
   } catch {
-    return randomGreetings[Math.floor(Math.random() * randomGreetings.length)];
+    return "";
   }
 }
 
@@ -109,8 +53,7 @@ module.exports.onStart = async ({ api, event, args, usersData }) => {
 
   try {
     if (!args[0]) {
-      const reply = randomGreetings[Math.floor(Math.random() * randomGreetings.length)];
-      return api.sendMessage(reply, event.threadID, event.messageID);
+      return;
     }
 
     // ── TEACH ─────────────────────────────────────────────────────────────
@@ -221,6 +164,7 @@ module.exports.onStart = async ({ api, event, args, usersData }) => {
 
     // ── CHAT ──────────────────────────────────────────────────────────────
     const botReply = await getSimiResponse(msg);
+      if (!botReply) return;
     api.sendMessage(botReply, event.threadID, (err, info) => {
       if (!err) {
         global.GoatBot.onReply.set(info.messageID, {
@@ -247,6 +191,7 @@ module.exports.onReply = async ({ api, event }) => {
   try {
     const text = (event.body || "").toLowerCase().trim() || "হ্যালো";
     const botReply = await getSimiResponse(text);
+    if (!botReply) return;
     api.sendMessage(botReply, event.threadID, (err, info) => {
       if (!err) {
         global.GoatBot.onReply.set(info.messageID, {
@@ -270,7 +215,24 @@ module.exports.onChat = async ({ api, event }) => {
     if (event.type === "message_reply") return;
 
     const triggered = triggerWords.some((w) => message.startsWith(w));
-    if (!triggered) return;
+    if (!triggered) {
+      // Learned text/emoji triggers can reply directly without a "bby" prefix.
+      // Unknown messages return found:false from the API and are ignored.
+      const learnedReply = await getSimiResponse(message);
+      if (!learnedReply) return;
+      api.sendMessage(learnedReply, event.threadID, (err, info) => {
+        if (!err) {
+          global.GoatBot.onReply.set(info.messageID, {
+            commandName: module.exports.config.name,
+            type: "reply",
+            messageID: info.messageID,
+            author: event.senderID,
+            text: learnedReply,
+          });
+        }
+      }, event.messageID);
+      return;
+    }
 
     api.setMessageReaction("🪽", event.messageID, () => {}, true);
 
@@ -284,23 +246,10 @@ module.exports.onChat = async ({ api, event }) => {
     }
 
     // If no text after trigger word — send random greeting
-    if (!userText) {
-      const greeting = randomGreetings[Math.floor(Math.random() * randomGreetings.length)];
-      api.sendMessage(greeting, event.threadID, (err, info) => {
-        if (!err) {
-          global.GoatBot.onReply.set(info.messageID, {
-            commandName: module.exports.config.name,
-            type: "reply",
-            messageID: info.messageID,
-            author: event.senderID,
-            text: greeting,
-          });
-        }
-      }, event.messageID);
-      return;
-    }
+    if (!userText) return;
 
     const botReply = await getSimiResponse(userText);
+    if (!botReply) return;
     api.sendMessage(botReply, event.threadID, (err, info) => {
       if (!err) {
         global.GoatBot.onReply.set(info.messageID, {

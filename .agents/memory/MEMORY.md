@@ -1,1 +1,2 @@
 - [Bangla text matching](bangla-text-matching.md) — normalize Bangla with combining marks preserved; strip emoji only for comparison, not from stored taught replies.
+- [Simi learning model](simi-learning-model.md) — replies come only from database teaching; unknown messages stay unanswered, and emoji-only replies are preserved exactly.
